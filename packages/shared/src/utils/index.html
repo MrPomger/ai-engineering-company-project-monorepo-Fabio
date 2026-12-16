@@ -1,0 +1,175 @@
+<!doctype html>
+<html lang="es">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Prueba rápida — modelos y utilidades TrackFlow</title>
+  <style>
+    :root { font-family: "Segoe UI", sans-serif; color: #10283a; background: #f4f7f8; }
+    * { box-sizing: border-box; }
+    body { max-width: 1050px; margin: 0 auto; padding: 1.25rem; }
+    header, section { background: white; border: 1px solid #d7e0e5; border-radius: .8rem; padding: 1rem 1.25rem; margin-bottom: 1rem; }
+    h1 { margin: 0 0 .4rem; font-size: clamp(1.4rem, 4vw, 2rem); }
+    h2 { margin: 0 0 .4rem; font-size: 1.1rem; }
+    p { line-height: 1.5; }
+    .note { color: #465c6e; }
+    .grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 320px), 1fr)); gap: 1rem; }
+    label { display: block; margin-top: .7rem; font-weight: 600; }
+    select, input, button { min-height: 2.5rem; padding: .45rem .65rem; font: inherit; border: 1px solid #9eafbb; border-radius: .45rem; }
+    select, input { width: 100%; background: #fff; }
+    button { margin-top: .8rem; color: white; background: #10283a; cursor: pointer; }
+    button:hover { background: #1a4960; }
+    :focus-visible { outline: 3px solid #4caaa0; outline-offset: 2px; }
+    pre { min-height: 3.5rem; max-height: 17rem; overflow: auto; white-space: pre-wrap; overflow-wrap: anywhere; padding: .75rem; border-radius: .45rem; background: #eef3f5; font: .82rem/1.45 Consolas, monospace; }
+    .toolbar { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: .5rem; }
+    .toolbar button { margin: 0; }
+  </style>
+</head>
+<body>
+  <header>
+    <h1>Prueba rápida de modelos y utilidades</h1>
+    <p class="note">Ejemplos locales de <code>src/types</code> y <code>src/utils</code>. Los datos son ficticios. Esta página independiente reproduce en JavaScript las operaciones TypeScript para poder abrirse directamente en el navegador; no importa ni ejecuta los módulos TS.</p>
+    <div class="toolbar"><span>Filtrar · ordenar · buscar · resumir · validar</span><button id="run-all" type="button">Ejecutar todas las pruebas</button></div>
+  </header>
+
+  <div class="grid">
+    <section>
+      <h2>Modelos y colecciones</h2>
+      <p>Ejemplos de almacenes, inventario, pedidos y envíos; filtra y ordena los envíos y agrupa el inventario.</p>
+      <label for="country">País de destino</label>
+      <select id="country"><option value="all">Todos</option><option value="US">US</option><option value="ES">ES</option></select>
+      <label for="direction">Orden de seguimiento</label>
+      <select id="direction"><option value="asc">Ascendente</option><option value="desc">Descendente</option></select>
+      <button data-run="collections" type="button">Probar colecciones</button>
+      <pre id="collections-result" aria-live="polite">Pulsa el botón para ver el resultado.</pre>
+    </section>
+
+    <section>
+      <h2>Búsqueda lineal y binaria</h2>
+      <p>Ambas búsquedas devuelven un índice o <code>-1</code>; la búsqueda binaria se ejecuta sobre la lista ordenada.</p>
+      <label for="query">Número de seguimiento</label>
+      <input id="query" value="TRACKFLOW-001" autocomplete="off">
+      <button data-run="search" type="button">Probar búsquedas</button>
+      <pre id="search-result" aria-live="polite">Pulsa el botón para ver el resultado.</pre>
+    </section>
+
+    <section>
+      <h2>Agregaciones</h2>
+      <p>Conteo por estado, suma y resumen numérico (conteo, suma, mínimo, máximo y promedio).</p>
+      <button data-run="aggregates" type="button">Generar reporte</button>
+      <pre id="aggregates-result" aria-live="polite">Pulsa el botón para ver el resultado.</pre>
+    </section>
+
+    <section>
+      <h2>Validación de modelos</h2>
+      <p>Valida inventario y envíos: textos requeridos, valores no negativos y fechas coherentes.</p>
+      <label for="case">Caso de envío</label>
+      <select id="case"><option value="valid">Válido</option><option value="invalid">Con errores</option></select>
+      <button data-run="validation" type="button">Validar ejemplos</button>
+      <pre id="validation-result" aria-live="polite">Pulsa el botón para ver el resultado.</pre>
+    </section>
+  </div>
+
+  <script>
+    const warehouses = [
+      { id: "warehouse-los-angeles", name: "Los Ángeles", country: "US" },
+      { id: "warehouse-zaragoza", name: "Zaragoza", country: "ES" },
+    ];
+    const inventory = [
+      { id: "inventory-001", sku: "SKU-EJEMPLO-001", warehouseId: warehouses[0].id, quantity: 42 },
+      { id: "inventory-002", sku: "SKU-EJEMPLO-001", warehouseId: warehouses[1].id, quantity: 18 },
+    ];
+    const orders = [{ id: "order-001", clientName: "Marca de ejemplo (dato ficticio)", createdAt: "2026-01-12T09:00:00.000Z", destinationCountry: "ES", status: "shipped" }];
+    const shipments = [{ id: "shipment-001", orderId: "order-001", trackingNumber: "TRACKFLOW-001", carrierName: "SEUR", destinationCountry: "ES", weightKg: 1.25, status: "in_transit", shippedAt: "2026-01-12T10:00:00.000Z", estimatedDeliveryAt: "2026-01-14T18:00:00.000Z" }];
+
+    const filterItems = (items, predicate) => items.filter(predicate);
+    const compareValues = (a, b) => a === b ? 0 : a == null ? -1 : b == null ? 1 : typeof a === "number" && typeof b === "number" ? a - b : typeof a === "boolean" && typeof b === "boolean" ? Number(a) - Number(b) : String(a).localeCompare(String(b));
+    const sortItemsBy = (items, criteria) => [...items].sort((a, b) => {
+      for (const { key, direction } of criteria) {
+        const comparison = compareValues(a[key], b[key]);
+        if (comparison) return direction === "asc" ? comparison : -comparison;
+      }
+      return 0;
+    });
+    const groupBy = (items, getKey) => {
+      const groups = new Map();
+      for (const item of items) {
+        const key = getKey(item);
+        if (!groups.has(key)) groups.set(key, []);
+        groups.get(key).push(item);
+      }
+      return groups;
+    };
+    const linearSearch = (items, predicate) => items.findIndex(predicate);
+    const binarySearch = (items, target, getKey, compare) => {
+      let low = 0, high = items.length - 1;
+      while (low <= high) {
+        const middle = low + Math.floor((high - low) / 2);
+        const result = compare(getKey(items[middle]), target);
+        if (result === 0) return middle;
+        if (result < 0) low = middle + 1;
+        else high = middle - 1;
+      }
+      return -1;
+    };
+    const summarizeNumbers = (values) => values.length === 0
+      ? { count: 0, sum: 0, minimum: null, maximum: null, average: null }
+      : { count: values.length, sum: values.reduce((a, b) => a + b, 0), minimum: Math.min(...values), maximum: Math.max(...values), average: values.reduce((a, b) => a + b, 0) / values.length };
+    const countByCategory = (items, getCategory) => {
+      const counts = new Map();
+      for (const item of items) counts.set(getCategory(item), (counts.get(getCategory(item)) || 0) + 1);
+      return counts;
+    };
+    const validateInventoryItem = (item) => {
+      const errors = [];
+      for (const field of ["id", "sku", "warehouseId"]) if (!item[field].trim()) errors.push(`${field} es obligatorio.`);
+      if (!Number.isFinite(item.quantity) || item.quantity < 0) errors.push("quantity debe ser un número finito mayor o igual a 0.");
+      return { isValid: errors.length === 0, errors };
+    };
+    const validateShipment = (shipment) => {
+      const errors = [];
+      for (const field of ["id", "orderId", "trackingNumber", "carrierName"]) if (!shipment[field].trim()) errors.push(`${field} es obligatorio.`);
+      if (!Number.isFinite(shipment.weightKg) || shipment.weightKg < 0) errors.push("weightKg debe ser un número finito mayor o igual a 0.");
+      const date = (value, field) => {
+        if (!value) return undefined;
+        const timestamp = Date.parse(value);
+        if (Number.isNaN(timestamp)) { errors.push(`${field} debe ser una fecha válida.`); return undefined; }
+        return timestamp;
+      };
+      const shipped = date(shipment.shippedAt, "shippedAt"), estimated = date(shipment.estimatedDeliveryAt, "estimatedDeliveryAt"), delivered = date(shipment.deliveredAt, "deliveredAt");
+      if (shipped !== undefined && estimated !== undefined && estimated < shipped) errors.push("estimatedDeliveryAt no puede ser anterior a shippedAt.");
+      if (shipped !== undefined && delivered !== undefined && delivered < shipped) errors.push("deliveredAt no puede ser anterior a shippedAt.");
+      if (shipment.status === "delivered" && delivered === undefined) errors.push("deliveredAt es obligatorio cuando el envío está entregado.");
+      return { isValid: errors.length === 0, errors };
+    };
+    const display = (id, value) => {
+      const json = JSON.stringify(value, (_key, item) => item instanceof Map ? Object.fromEntries(item) : item, 2);
+      document.getElementById(id).textContent = json;
+    };
+    const run = {
+      collections() {
+        const country = document.getElementById("country").value;
+        const direction = document.getElementById("direction").value;
+        const selected = filterItems(shipments, item => country === "all" || item.destinationCountry === country);
+        display("collections-result", { warehouses, inventory, orders, filteredAndSortedShipments: sortItemsBy(selected, [{ key: "trackingNumber", direction }]), inventoryByWarehouse: groupBy(inventory, item => item.warehouseId) });
+      },
+      search() {
+        const query = document.getElementById("query").value.trim();
+        const ordered = sortItemsBy(shipments, [{ key: "trackingNumber", direction: "asc" }]);
+        display("search-result", { query, linearIndex: linearSearch(shipments, item => item.trackingNumber === query), binaryIndex: binarySearch(ordered, query, item => item.trackingNumber, (a, b) => a.localeCompare(b)), missingIndex: -1 });
+      },
+      aggregates() {
+        display("aggregates-result", { shipmentCountByStatus: countByCategory(shipments, item => item.status), inventoryUnits: inventory.reduce((total, item) => total + item.quantity, 0), inventoryQuantities: summarizeNumbers(inventory.map(item => item.quantity)), shipmentWeights: summarizeNumbers(shipments.map(item => item.weightKg)) });
+      },
+      validation() {
+        const sample = shipments[0];
+        const invalid = document.getElementById("case").value === "invalid";
+        const testedShipment = invalid ? { ...sample, trackingNumber: " ", weightKg: -1, status: "delivered", shippedAt: "2026-01-15T10:00:00.000Z", deliveredAt: undefined } : { ...sample, status: "delivered", deliveredAt: "2026-01-13T15:00:00.000Z" };
+        display("validation-result", { inventory: validateInventoryItem(inventory[0]), shipment: validateShipment(testedShipment) });
+      },
+    };
+    document.querySelectorAll("[data-run]").forEach(button => button.addEventListener("click", () => run[button.dataset.run]()));
+    document.getElementById("run-all").addEventListener("click", () => Object.values(run).forEach(action => action()));
+  </script>
+</body>
+</html>
