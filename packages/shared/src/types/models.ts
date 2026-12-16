@@ -6,6 +6,43 @@
 
 export type Country = "US" | "ES";
 
+/** Product and logistics contracts proposed for the requested utility milestone. */
+export interface Product {
+  id: string;
+  sku: string;
+  name: string;
+  weightKg: number;
+  stockQuantity: number;
+}
+
+export interface Shipment {
+  id: string;
+  destinationCountry: Country;
+  weightKg: number;
+}
+
+export interface Carrier {
+  id: string;
+  name: string;
+  countries: readonly Country[];
+  maxWeightKg: number;
+  baseFee: number;
+  ratePerKg: number;
+  estimatedDeliveryDays: number;
+  onTimeRate: number;
+}
+
+export type InventoryMovementType = "inbound" | "outbound" | "adjustment";
+
+export interface InventoryMovement {
+  id: string;
+  productId: string;
+  warehouseId: string;
+  type: InventoryMovementType;
+  quantity: number;
+  occurredAt: string;
+}
+
 export type WarehouseName = "Los Ángeles" | "Zaragoza";
 
 export interface Warehouse {
@@ -105,9 +142,36 @@ export const exampleReturnRequests: readonly ReturnRequest[] = [
 ];
 
 export const exampleCarriers: readonly Carrier[] = [
-  { id: "carrier-ups", name: "UPS", countries: ["US"] },
-  { id: "carrier-mrw", name: "MRW", countries: ["ES"] },
-  { id: "carrier-dhl", name: "DHL", countries: ["US", "ES"] },
+  {
+    id: "carrier-ups",
+    name: "UPS",
+    countries: ["US"],
+    maxWeightKg: 30,
+    baseFee: 5,
+    ratePerKg: 1.2,
+    estimatedDeliveryDays: 2,
+    onTimeRate: 0.96,
+  },
+  {
+    id: "carrier-mrw",
+    name: "MRW",
+    countries: ["ES"],
+    maxWeightKg: 25,
+    baseFee: 4,
+    ratePerKg: 0.9,
+    estimatedDeliveryDays: 1,
+    onTimeRate: 0.94,
+  },
+  {
+    id: "carrier-dhl",
+    name: "DHL",
+    countries: ["US", "ES"],
+    maxWeightKg: 40,
+    baseFee: 6,
+    ratePerKg: 1,
+    estimatedDeliveryDays: 2,
+    onTimeRate: 0.98,
+  },
 ];
 
 /** Compare stock to a caller-supplied threshold; the briefing sets no threshold. */
