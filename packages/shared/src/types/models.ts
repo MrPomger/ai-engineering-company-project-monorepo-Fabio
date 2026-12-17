@@ -13,21 +13,57 @@ export interface Product {
   name: string;
   weightKg: number;
   stockQuantity: number;
+  /** Optional because the briefing mentions product type but gives no taxonomy. */
+  productType?: string;
 }
+
+export type ShipmentStatus = "pending" | "in_transit" | "delivered" | "exception";
+export type ShippingServiceLevel = "standard" | "express" | "international";
+export type ShipmentUrgency = "normal" | "urgent";
+export type CarrierPolicyProfile = "ups" | "fedex" | "dhl" | "mrw" | "seur" | "local-zaragoza";
+export type CarrierCoverageArea =
+  | "US-NATIONAL"
+  | "US-CALIFORNIA"
+  | "ES-ARAGON-RURAL"
+  | "ES-ZARAGOZA-METRO"
+  | "INTERNATIONAL-FROM-LA";
 
 export interface Shipment {
   id: string;
+  orderId: string;
+  trackingNumber: string;
+  carrierName: string;
+  /** Warehouse/city from which the parcel is dispatched. */
+  originCity: "Los Ángeles" | "Zaragoza";
   destinationCountry: Country;
+  /** Free-form region/area labels, e.g. California, Aragón rural or Zaragoza metro. */
+  destinationRegion?: string;
+  destinationArea?: string;
   weightKg: number;
+  serviceLevel: ShippingServiceLevel;
+  urgency?: ShipmentUrgency;
+  /** Product taxonomy is not specified by the briefing, so this stays optional/free-form. */
+  productType?: string;
+  status: ShipmentStatus;
+  shippedAt?: string;
+  estimatedDeliveryAt?: string;
+  deliveredAt?: string;
 }
 
 export interface Carrier {
   id: string;
   name: string;
+  /** Links a carrier to a known operational rule; local carriers remain unnamed. */
+  policyProfile?: CarrierPolicyProfile;
   countries: readonly Country[];
+  serviceLevels: readonly ShippingServiceLevel[];
+  /** Additional known route coverage; empty/omitted means only country-level coverage is known. */
+  coverageAreas?: readonly CarrierCoverageArea[];
   maxWeightKg: number;
+  /** Example/configurable values, not real TrackFlow carrier tariffs. */
   baseFee: number;
   ratePerKg: number;
+  /** Demonstration metrics; actual carrier performance is not available in the briefing. */
   estimatedDeliveryDays: number;
   onTimeRate: number;
 }
@@ -68,21 +104,6 @@ export interface Order {
   status: OrderStatus;
 }
 
-export type ShipmentStatus = "pending" | "in_transit" | "delivered" | "exception";
-
-export interface Shipment {
-  id: string;
-  orderId: string;
-  trackingNumber: string;
-  carrierName: string;
-  destinationCountry: Country;
-  weightKg: number;
-  status: ShipmentStatus;
-  shippedAt?: string;
-  estimatedDeliveryAt?: string;
-  deliveredAt?: string;
-}
-
 export type ReturnStatus = "pending" | "approved" | "rejected";
 
 export interface ReturnRequest {
@@ -90,12 +111,6 @@ export interface ReturnRequest {
   orderId: string;
   status: ReturnStatus;
   requestedAt: string;
-}
-
-export interface Carrier {
-  id: string;
-  name: string;
-  countries: readonly Country[];
 }
 
 export const exampleWarehouses: readonly Warehouse[] = [
@@ -124,8 +139,12 @@ export const exampleShipments: readonly Shipment[] = [
     orderId: "order-001",
     trackingNumber: "TRACKFLOW-001",
     carrierName: "SEUR",
+    originCity: "Zaragoza",
     destinationCountry: "ES",
+    destinationRegion: "Aragón",
+    destinationArea: "rural",
     weightKg: 1.25,
+    serviceLevel: "standard",
     status: "in_transit",
     shippedAt: "2026-01-12T10:00:00.000Z",
     estimatedDeliveryAt: "2026-01-14T18:00:00.000Z",
@@ -145,7 +164,10 @@ export const exampleCarriers: readonly Carrier[] = [
   {
     id: "carrier-ups",
     name: "UPS",
+    policyProfile: "ups",
     countries: ["US"],
+    serviceLevels: ["standard", "express"],
+    coverageAreas: ["US-NATIONAL"],
     maxWeightKg: 30,
     baseFee: 5,
     ratePerKg: 1.2,
@@ -155,7 +177,9 @@ export const exampleCarriers: readonly Carrier[] = [
   {
     id: "carrier-mrw",
     name: "MRW",
+    policyProfile: "mrw",
     countries: ["ES"],
+    serviceLevels: ["standard", "express"],
     maxWeightKg: 25,
     baseFee: 4,
     ratePerKg: 0.9,
@@ -165,12 +189,52 @@ export const exampleCarriers: readonly Carrier[] = [
   {
     id: "carrier-dhl",
     name: "DHL",
+    policyProfile: "dhl",
     countries: ["US", "ES"],
+    serviceLevels: ["standard", "express", "international"],
+    coverageAreas: ["INTERNATIONAL-FROM-LA"],
     maxWeightKg: 40,
     baseFee: 6,
     ratePerKg: 1,
     estimatedDeliveryDays: 2,
     onTimeRate: 0.98,
+  },
+  {
+    id: "carrier-fedex",
+    name: "FedEx",
+    policyProfile: "fedex",
+    countries: ["US"],
+    serviceLevels: ["standard", "express"],
+    maxWeightKg: 30,
+    baseFee: 6,
+    ratePerKg: 1.1,
+    estimatedDeliveryDays: 1,
+    onTimeRate: 0.97,
+  },
+  {
+    id: "carrier-seur",
+    name: "SEUR",
+    policyProfile: "seur",
+    countries: ["ES"],
+    serviceLevels: ["standard", "express"],
+    maxWeightKg: 25,
+    baseFee: 5,
+    ratePerKg: 1,
+    estimatedDeliveryDays: 2,
+    onTimeRate: 0.95,
+  },
+  {
+    id: "carrier-local-zaragoza-1",
+    name: "Transportista local de Zaragoza (1)",
+    policyProfile: "local-zaragoza",
+    countries: ["ES"],
+    serviceLevels: ["standard"],
+    coverageAreas: ["ES-ZARAGOZA-METRO"],
+    maxWeightKg: 20,
+    baseFee: 3,
+    ratePerKg: 0.8,
+    estimatedDeliveryDays: 1,
+    onTimeRate: 0.93,
   },
 ];
 

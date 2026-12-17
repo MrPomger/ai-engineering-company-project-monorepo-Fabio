@@ -51,8 +51,14 @@ export const validateShipment = (shipment: Shipment): ValidationResult => {
   requiredText(shipment.orderId, "orderId", errors);
   requiredText(shipment.trackingNumber, "trackingNumber", errors);
   requiredText(shipment.carrierName, "carrierName", errors);
+  if (shipment.originCity !== "Los Ángeles" && shipment.originCity !== "Zaragoza") {
+    errors.push("originCity debe ser Los Ángeles o Zaragoza.");
+  }
   if (shipment.destinationCountry !== "US" && shipment.destinationCountry !== "ES") {
     errors.push("destinationCountry debe ser US o ES.");
+  }
+  if (!(["standard", "express", "international"] as const).includes(shipment.serviceLevel)) {
+    errors.push("serviceLevel no es un nivel de servicio válido.");
   }
   if (!Number.isFinite(shipment.weightKg) || shipment.weightKg < 0) {
     errors.push("weightKg debe ser un número finito mayor o igual a 0.");
